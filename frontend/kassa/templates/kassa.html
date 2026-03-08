@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Kinderkassa</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+    <h1>🧸 Kinderkassa</h1>
+
+    <div class="layout">
+
+        <!-- LINKE SEITE -->
+        <div class="left">
+
+            <h2>📷 Produkt scannen</h2>
+            <input id="barcode" placeholder="Barcode scannen..." autofocus>
+
+            <h2>📦 Produkte</h2>
+            <div id="products"></div>
+
+        </div>
+
+
+        <!-- RECHTE SEITE -->
+        <div class="right">
+
+            <h2>🛒 Warenkorb</h2>
+
+            <ul id="cart"></ul>
+
+            <h2 id="total">Summe: 0 €</h2>
+
+            <div class="payment-controls">
+                <button onclick="pay('cash')">💵 Bar bezahlen</button>
+                <button onclick="pay('card')">💳 Karte</button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="/static/js/kassa.js"></script>
+
+</body>
+
+</html>
