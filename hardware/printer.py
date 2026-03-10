@@ -1,3 +1,2 @@
-
-def print_receipt(items,total):
+def print_receipt(items, total):
     print("BON")

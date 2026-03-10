@@ -1,61 +1,130 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
-
-<head>
+  <head>
     <title>Produktverwaltung</title>
-</head>
+  </head>
 
-<body>
-
+  <body>
     <h1>📦 Produkte verwalten</h1>
 
     <h2>Neues Produkt</h2>
-    <input type="hidden" id="product_id">
-    <input id="name" placeholder="Name">
-    <input id="price" placeholder="Preis">
-    <input id="barcode" placeholder="Barcode">
-    <input type="file" id="image">
+    <input type="hidden" id="product_id" />
+    <input id="name" placeholder="Name" />
+    <input id="price" placeholder="Preis" />
+    <input id="barcode" placeholder="Barcode" />
+    <input type="file" id="image" />
 
     <button onclick="addProduct()">Speichern</button>
 
-    <hr>
+    <hr />
 
     <h2>Produktliste</h2>
 
     <table border="1">
-        <thead>
-            <tr>
-                <th>Bild</th>
-                <th>Name</th>
-                <th>Preis</th>
-                <th>Barcode</th>
-                <th>Aktionen</th>
-            </tr>
-        </thead>
+      <thead>
+        <tr>
+          <th>Bild</th>
+          <th>Name</th>
+          <th>Preis</th>
+          <th>Barcode</th>
+          <th>Aktionen</th>
+        </tr>
+      </thead>
 
-        <tbody id="products"></tbody>
+      <tbody id="products"></tbody>
+    </table>
 
+    <hr />
+
+    <h2>🧾 Einkäufe</h2>
+
+    <table border="1">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Zeit</th>
+          <th>Total</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+
+      <tbody id="orders"></tbody>
+    </table>
+
+    <h3>Einkaufsdetails</h3>
+
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Produkt</th>
+          <th>Preis</th>
+          <th>Menge</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+
+      <tbody id="order_items"></tbody>
     </table>
 
     <script>
+      function loadOrders() {
+        fetch("/api/sales/orders")
+          .then((r) => r.json())
+          .then((orders) => {
+            let html = "";
 
-        function loadProducts() {
+            orders.forEach((o) => {
+              html += `
+<tr>
+<td>${o.id}</td>
+<td>${o.created}</td>
+<td>${o.total.toFixed(2)} €</td>
+<td>
+<button onclick="loadOrderItems(${o.id})">anzeigen</button>
+</td>
+</tr>
+`;
+            });
 
-            fetch("/api/products/")
-                .then(r => r.json())
-                .then(products => {
+            document.getElementById("orders").innerHTML = html;
+          });
+      }
+      function loadOrderItems(id) {
+        fetch("/api/sales/orders/" + id)
+          .then((r) => r.json())
+          .then((items) => {
+            let html = "";
 
-                    let html = ""
+            items.forEach((i) => {
+              html += `
+<tr>
+<td>${i.name}</td>
+<td>${i.price} €</td>
+<td>${i.qty}</td>
+<td>${i.total.toFixed(2)} €</td>
+</tr>
+`;
+            });
 
-                    products.forEach(p => {
+            document.getElementById("order_items").innerHTML = html;
+          });
+      }
+      function loadProducts() {
+        fetch("/api/products/")
+          .then((r) => r.json())
+          .then((products) => {
+            let html = "";
 
-                        html += `
+            products.forEach((p) => {
+              html += `
 <tr>
 
 <td>
-${p.image ?
-                                `<img src="${p.image}" style="width:50px;height:50px;object-fit:contain">`
-                                : "🍎"}
+${
+  p.image
+    ? `<img src="${p.image}" style="width:50px;height:50px;object-fit:contain">`
+    : "🍎"
+}
 </td>
 
 <td>${p.name}</td>
@@ -68,99 +137,81 @@ ${p.image ?
 </td>
 
 </tr>
-`
-                    })
+`;
+            });
 
-                    document.getElementById("products").innerHTML = html
+            document.getElementById("products").innerHTML = html;
+          });
+      }
 
-                })
+      function addProduct() {
+        let id = document.getElementById("product_id").value;
 
+        let file = document.getElementById("image").files[0];
+
+        let reader = new FileReader();
+
+        reader.onload = function () {
+          let payload = {
+            name: document.getElementById("name").value,
+            price: document.getElementById("price").value,
+            barcode: document.getElementById("barcode").value,
+            image: reader.result || null,
+          };
+
+          let method = id ? "PUT" : "POST";
+          let url = id ? "/api/products/" + id : "/api/products/";
+
+          fetch(url, {
+            method: method,
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          }).then(() => {
+            clearForm();
+            loadProducts();
+          });
+        };
+
+        if (file) {
+          reader.readAsDataURL(file);
+        } else {
+          reader.onload();
         }
+      }
 
-        function addProduct() {
+      function clearForm() {
+        document.getElementById("product_id").value = "";
+        document.getElementById("name").value = "";
+        document.getElementById("price").value = "";
+        document.getElementById("barcode").value = "";
+        document.getElementById("image").value = "";
+      }
 
-            let id = document.getElementById("product_id").value
+      function deleteProduct(id) {
+        fetch("/api/products/" + id, {
+          method: "DELETE",
+        }).then(() => loadProducts());
+      }
 
-            let file = document.getElementById("image").files[0]
+      function editProduct(id) {
+        fetch("/api/products/")
+          .then((r) => r.json())
+          .then((products) => {
+            let p = products.find((x) => x.id === id);
 
-            let reader = new FileReader()
+            if (!p) return;
 
-            reader.onload = function () {
+            document.getElementById("product_id").value = p.id;
+            document.getElementById("name").value = p.name;
+            document.getElementById("price").value = p.price;
+            document.getElementById("barcode").value = p.barcode;
+          });
+      }
 
-                let payload = {
-                    name: document.getElementById("name").value,
-                    price: document.getElementById("price").value,
-                    barcode: document.getElementById("barcode").value,
-                    image: reader.result || null
-                }
-
-                let method = id ? "PUT" : "POST"
-                let url = id ? "/api/products/" + id : "/api/products/"
-
-                fetch(url, {
-                    method: method,
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify(payload)
-                })
-                    .then(() => {
-                        clearForm()
-                        loadProducts()
-                    })
-
-            }
-
-            if (file) {
-                reader.readAsDataURL(file)
-            } else {
-                reader.onload()
-            }
-
-        }
-
-        function clearForm() {
-
-            document.getElementById("product_id").value = ""
-            document.getElementById("name").value = ""
-            document.getElementById("price").value = ""
-            document.getElementById("barcode").value = ""
-            document.getElementById("image").value = ""
-
-        }
-
-        function deleteProduct(id) {
-
-            fetch("/api/products/" + id, {
-                method: "DELETE"
-            })
-                .then(() => loadProducts())
-
-        }
-
-        function editProduct(id) {
-
-            fetch("/api/products/")
-                .then(r => r.json())
-                .then(products => {
-
-                    let p = products.find(x => x.id === id)
-
-                    if (!p) return
-
-                    document.getElementById("product_id").value = p.id
-                    document.getElementById("name").value = p.name
-                    document.getElementById("price").value = p.price
-                    document.getElementById("barcode").value = p.barcode
-
-                })
-
-        }
-
-        loadProducts()
-
+      loadProducts();
+      loadOrders();
     </script>
-
-</body>
-
+  </body>
 </html>

@@ -1,15 +1,15 @@
-
 from flask import Blueprint, jsonify, request
 from backend.database.db import get_db
-import base64
 
 products_api = Blueprint("products_api", __name__)
+
 
 @products_api.route("/", methods=["GET"])
 def list_products():
     db = get_db()
     rows = db.execute("SELECT * FROM products").fetchall()
     return jsonify([dict(r) for r in rows])
+
 
 @products_api.route("/", methods=["POST"])
 def create_product():
@@ -20,20 +20,19 @@ def create_product():
 
     image_data = data.get("image")
 
-    db.execute("""
+    db.execute(
+        """
         INSERT INTO products
         (name, price, barcode, image)
         VALUES (?,?,?,?)
-    """, (
-        data["name"],
-        data["price"],
-        data["barcode"],
-        image_data
-    ))
+    """,
+        (data["name"], data["price"], data["barcode"], image_data),
+    )
 
     db.commit()
 
-    return {"status":"ok"}
+    return {"status": "ok"}
+
 
 @products_api.route("/<int:id>", methods=["DELETE"])
 def delete_product(id):
@@ -49,16 +48,14 @@ def update_product(id):
 
     db = get_db()
 
-    db.execute("""
+    db.execute(
+        """
         UPDATE products
         SET name=?, price=?, barcode=?
         WHERE id=?
-    """, (
-        data["name"],
-        data["price"],
-        data["barcode"],
-        id
-    ))
+    """,
+        (data["name"], data["price"], data["barcode"], id),
+    )
 
     db.commit()
 
